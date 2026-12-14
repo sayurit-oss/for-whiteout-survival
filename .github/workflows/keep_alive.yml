@@ -1,28 +1,30 @@
-name: Keep Streamlit Apps Alive via Commit
+name: Keep Streamlit App Awake
 
 on:
   schedule:
-    # 6時間ごとに実行（12時間以内ならいつでもOKですが安全のため）
-    - cron: '0 */6 * * *'
+    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 jobs:
-  dummy_commit:
+  wake-up:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          persist-credentials: true
 
-      - name: Make dummy changes & Push
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Playwright and Chromium
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          
-          # タイムスタンプをファイルに書き込んで履歴を作る
-          date > keep_alive_trigger.txt
-          
-          git add keep_alive_trigger.txt
-          git commit -m "chore: keep alive trigger [skip ci]" || exit 0
-          git push
+          python -m pip install --upgrade pip
+          pip install playwright
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run wake script
+        env:
+          STREAMLIT_APP_URLS: ${{ secrets.STREAMLIT_APP_URLS }}
+        run: python scripts/wake_app.py
